@@ -46,18 +46,19 @@
             <Output TaskParameter="Lines" ItemName="GeneratedFilesCachedItems"/>
         </ReadLinesFromFile>
 
-        <ItemGroup>
-            <_GeneratedFilesToInclude Include="@(GeneratedFilesCachedItems)" />
-        </ItemGroup>
-
+        <!--
+            The generated files go first, each of them once: the generation target may have added them to Compile already,
+            so they are taken out of the files of the project before they are put in front of them.
+        -->
         <ItemGroup>
             <_OriginCompile Include="@(Compile)" />
-            <Compile Remove="@(_OriginCompile)" />
-            <Compile Remove="@(GeneratedFilesCachedItems)" Condition="'@(GeneratedFilesCachedItems)' != ''" />
-            <Compile Include="@(_GeneratedFilesToInclude)" Condition="'@(_GeneratedFilesToInclude)' != ''" />
+            <_OriginCompile Remove="@(GeneratedFilesCachedItems)" />
+            <Compile Remove="@(Compile)" />
+            <Compile Include="@(GeneratedFilesCachedItems)" />
             <Compile Include="@(_OriginCompile)" />
             <_OriginCompile Remove="@(_OriginCompile)" />
-            <_GeneratedCodeFiles Include="@(_GeneratedFilesToInclude)" Condition="'@(_GeneratedFilesToInclude)' != ''" />
+            <_GeneratedCodeFiles Remove="@(GeneratedFilesCachedItems)" />
+            <_GeneratedCodeFiles Include="@(GeneratedFilesCachedItems)" />
         </ItemGroup>
     </Target>
 
@@ -79,18 +80,20 @@
 
         <Message Text="Generated files: @(SnowflaqeGeneratedFiles)" Importance="Normal" />
 
-        <ItemGroup>
-            <_GeneratedFilesToInclude Include="@(SnowflaqeGeneratedFiles)" />
-        </ItemGroup>
-
-        <ItemGroup>
+        <!--
+            The generated files replace the ones that came from the cache file, if those were added already, and go first.
+            When MSBuild skips this target as up to date, it still runs the item group, but without the outputs of the task:
+            the condition keeps the files that came from the cache file then.
+        -->
+        <ItemGroup Condition="'@(SnowflaqeGeneratedFiles)' != ''">
             <_OriginCompile Include="@(Compile)" />
-            <Compile Remove="@(_OriginCompile)" />
-            <Compile Remove="@(GeneratedFilesCachedItems)" Condition="'@(GeneratedFilesCachedItems)' != ''" />
-            <Compile Include="@(_GeneratedFilesToInclude)" Condition="'@(_GeneratedFilesToInclude)' != ''" />
+            <_OriginCompile Remove="@(GeneratedFilesCachedItems);@(SnowflaqeGeneratedFiles)" />
+            <Compile Remove="@(Compile)" />
+            <Compile Include="@(SnowflaqeGeneratedFiles)" />
             <Compile Include="@(_OriginCompile)" />
             <_OriginCompile Remove="@(_OriginCompile)" />
-            <_GeneratedCodeFiles Include="@(_GeneratedFilesToInclude)" Condition="'@(_GeneratedFilesToInclude)' != ''" />
+            <_GeneratedCodeFiles Remove="@(GeneratedFilesCachedItems);@(SnowflaqeGeneratedFiles)" />
+            <_GeneratedCodeFiles Include="@(SnowflaqeGeneratedFiles)" />
         </ItemGroup>
 
         <WriteLinesToFile
